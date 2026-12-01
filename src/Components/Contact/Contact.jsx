@@ -13,11 +13,34 @@ const contacts = [
 export default function ContactSection() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const onSubmit = (e) => {
+  const [status, setStatus] = useState("idle");
+  const onSubmit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Portfolio message from ${form.name}`);
-    const body = encodeURIComponent(`${form.message}\n\n${form.name}\n${form.email}`);
-    window.location.href = `mailto:mostafaelsaqqa79@gmail.com?subject=${subject}&body=${body}`;
+    setStatus("sending");
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: "8c3dfd34-6a03-42fd-b25d-03de1e2390e4",
+          subject: `Portfolio message from ${form.name}`,
+          from_name: "Portfolio contact form",
+          name: form.name,
+          email: form.email,
+          message: form.message,
+          botcheck: "",
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatus("success");
+        setForm({ name: "", email: "", message: "" });
+      } else {
+        setStatus("error");
+      }
+    } catch {
+      setStatus("error");
+    }
   };
 
   return (
@@ -57,8 +80,9 @@ export default function ContactSection() {
               <label className="mt-5 block text-sm font-semibold">Message
                 <textarea className="input mt-2 font-normal" name="message" required rows="6" value={form.message} onChange={onChange} placeholder="Tell me about your project..." />
               </label>
-              <button type="submit" className="btn btn-primary mt-6 w-full">Send message <FiSend /></button>
-              <p className="muted mt-3 text-center text-xs">Opens your email app with the message ready to send.</p>
+              <button type="submit" disabled={status === "sending"} className="btn btn-primary mt-6 w-full">{status === "sending" ? "Sending..." : "Send message"} <FiSend /></button>
+              {status === "success" && <p className="mt-3 text-center text-sm font-semibold text-green-500">Thanks! Your message was sent. I'll get back to you soon.</p>}
+              {status === "error" && <p className="mt-3 text-center text-sm font-semibold text-red-500">Something went wrong. Please email me directly at mostafaelsaqqa79@gmail.com.</p>}
             </form>
           </Reveal>
         </div>
